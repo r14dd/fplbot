@@ -36,7 +36,7 @@ REGRESS_W = 0.5  # how far to pull a player toward their xG/xA rather than actua
 
 MIN_MINUTES_TRUSTED = 450  # below this, flag the projection as thin
 START_PRIOR = 0.5          # prior probability a player starts, before evidence
-SHRINK_STARTS = 4.0        # matches of evidence needed to move off that prior
+SHRINK_STARTS = 0.0        # no prior: 4.0 capped nailed starters at ~78 min (-0.47 xP/GW, GW4-10)
 
 # "Suspended until 5 Dec", "Knee injury - Expected back 22 Nov"
 RETURN_RE = re.compile(r"(?:until|Expected back) (\d{1,2} [A-Z][a-z]{2})\b")
@@ -269,7 +269,7 @@ class Model:
         # Shrunk toward a coin flip for the same reason _rate is shrunk: one
         # start from one match is not yet evidence of a nailed starter.
         games = self.sample_games
-        p_start = min(1.0, (p.starts + START_PRIOR * SHRINK_STARTS) / (games + SHRINK_STARTS))
+        p_start = min(1.0, (p.starts + START_PRIOR * SHRINK_STARTS) / max(1.0, games + SHRINK_STARTS))
         return p_start * per_start + (1 - p_start) * 12.0
 
     @staticmethod
