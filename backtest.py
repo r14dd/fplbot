@@ -17,6 +17,7 @@ from __future__ import annotations
 
 import argparse
 import itertools
+import json
 import math
 from collections import defaultdict
 
@@ -30,9 +31,18 @@ ENTRY = 6412208
 BANDS = [(0, 5.0, "<5.0"), (5.0, 7.0, "5.0-6.9"), (7.0, 9.0, "7.0-8.9"), (9.0, 99, "9.0+")]
 
 
+def _history(pid: int) -> list:
+    """Cached summary at any age: past rounds never change, so a stale file is
+    fine, and a 700-player refetch is not."""
+    fp = api._cache_path(f"element-summary/{pid}")
+    if fp.exists():
+        return json.loads(fp.read_text())["history"]
+    return api.element_summary(pid)["history"]
+
+
 def load():
     bs, fx = api.bootstrap(), api.fixtures()
-    hist = {e["id"]: api.element_summary(e["id"])["history"] for e in bs["elements"]}
+    hist = {e["id"]: _history(e["id"]) for e in bs["elements"]}
     return bs, fx, hist
 
 
@@ -193,7 +203,8 @@ def main():
     ap.add_argument("--tune", nargs="*", help="CONST=v1,v2,... grids over fplbot.model constants")
     args = ap.parse_args()
     bs, fx, hist = load()
-    bad = self_check(bs, hist)
+    live = any(e["is_current"] and not e["finished"] for e in bs["events"])
+    bad = [] if live else self_check(bs, hist)  # live totals include the unfinished GW
     if bad:
         raise SystemExit("rebuild does not match live totals:\n  " + "\n  ".join(bad[:10]))
     if args.tune:

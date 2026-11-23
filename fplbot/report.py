@@ -157,6 +157,8 @@ def build(
             if moves[0]["net"] < 1.0:
                 L.append("_Best move nets under 1 xP after the 4-point hit — "
                          "don't transfer._" if free_transfers == 0 else
+                         "_Best available move gains under 1 xP, but you are at the "
+                         "5-transfer cap: rolling wastes one, so use it._" if free_transfers >= 5 else
                          "_Best available move gains under 1 xP — rolling the "
                          "transfer is likely better than using it._")
             L.append("")

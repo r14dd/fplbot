@@ -251,9 +251,11 @@ class Model:
 
         # Underlying-stats correction: reward under-performers, fade the lucky.
         gpts = GOAL_PTS[p.pos]
-        actual = (p.goals * gpts + p.assists * ASSIST_PTS) / nineties
-        expected = (p.xg * gpts + p.xa * ASSIST_PTS) / nineties
-        raw += (expected - actual) * REGRESS_W
+        # Shrunk like the baseline (same denominator): one minute of data
+        # must not turn a lucky xG blip into 40 points per 90.
+        actual = p.goals * gpts + p.assists * ASSIST_PTS
+        expected = p.xg * gpts + p.xa * ASSIST_PTS
+        raw += (expected - actual) * REGRESS_W / (nineties + SHRINK_90S)
 
         return max(0.0, raw)
 
@@ -288,8 +290,16 @@ class Model:
         if gw == self.next_gw or p.availability >= 1 or p.status == "u":
             return p.availability
         if p.return_date:
-            return p.availability if self.deadlines.get(gw, date.max) < p.return_date else 1.0
+            return p.availability if self._kickoff(p.team, gw) < p.return_date else 1.0
         return 1.0 if p.status == "d" else p.availability
+
+    def _kickoff(self, team: int, gw: int) -> date:
+        """Date of the team's first match in gw (the deadline if it has none)."""
+        ks = [f["kickoff_time"] for f in self.fixtures
+              if f.get("event") == gw and team in (f["team_h"], f["team_a"]) and f.get("kickoff_time")]
+        if not ks:
+            return self.deadlines.get(gw, date.max)
+        return datetime.fromisoformat(min(ks).replace("Z", "+00:00")).date()
 
     # ---------- fixtures ----------
 

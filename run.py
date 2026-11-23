@@ -67,8 +67,8 @@ def resolve(model: Model, token: str) -> Player:
     return hits[0]
 
 
-def horizon_gws(model: Model, n: int) -> list[int]:
-    start = model.next_gw
+def horizon_gws(model: Model, n: int, start: int | None = None) -> list[int]:
+    start = start or model.next_gw
     if start is None:
         raise SystemExit("season is over — no upcoming gameweek")
     return [g for g in range(start, min(start + n, 39))]
@@ -168,7 +168,7 @@ def show_squad(model: Model, squad: list[Player], gws: list[int], bank: float | 
 
 def cmd_squad(args) -> None:
     model = load_model(args.refresh)
-    gws = horizon_gws(model, args.horizon)
+    gws = horizon_gws(model, args.horizon, args.start)
     model.project(gws)
     locked = [resolve(model, t) for t in (args.lock or [])]
     excluded = {resolve(model, t).id for t in (args.exclude or [])}
@@ -188,10 +188,13 @@ def cmd_week(args) -> None:
         squad, bank, ft, sell = load_squad(model)
         sell = {int(k): float(v) for k, v in (sell or {}).items()}
     md = build_report(model, gws, squad, bank or 0.0, 1 if ft is None else ft, sell, args.tc)
+    if args.stdout:
+        print(md)
+        return
     REPORTS.mkdir(exist_ok=True)
     out = REPORTS / f"GW{gws[0]:02d}.md"
     out.write_text(md)
-    print(md if args.stdout else f"  report written -> {out}")
+    print(f"  report written -> {out}")
 
 
 def cmd_transfers(args) -> None:
@@ -218,6 +221,7 @@ def cmd_transfers(args) -> None:
     best = max((m["net"] for m in moves + pairs), default=None)
     if best is not None and best < 1.0:
         print("\n  Best move nets < 1 xP after the 4-point hit — don't transfer." if ft == 0 else
+              "\n  Best move gains < 1 xP, but you are at the 5-transfer cap: rolling wastes one." if ft >= 5 else
               "\n  Best move gains < 1 xP — rolling the transfer is likely better.")
 
 
@@ -351,6 +355,7 @@ def main() -> None:
     s = sub.add_parser("squad", parents=[common],
                        help="build an optimal squad from scratch")
     s.add_argument("--budget", type=float, default=BUDGET)
+    s.add_argument("--start", type=int, help="first GW to plan from (default: next), e.g. 20 for the wildcard")
     s.add_argument("--save", action="store_true")
     s.add_argument("--lock", nargs="*", help="players that must be included")
     s.add_argument("--exclude", nargs="*", help="players to avoid")
