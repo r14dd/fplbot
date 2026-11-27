@@ -7,7 +7,7 @@ State carried over from the old Mac on 2026-11-12.
 2. Chips: wildcard resets at GW20 (not 19). First-set Bench Boost and Free Hit are unused and expire after GW19. `run.py squad --start 20` plans the wildcard squad.
 3. Backtest after the xG shrink and SHRINK_STARTS=0 (2026-11-23): RMSE 2.59, bias +0.09; captain 29 pts, level with always-top-scorer (was 49 before; two weeks decide it, not evidence either way).
 
-4. Sync pending transfers: needs the logged-in `my-team/{id}/` endpoint (403 without auth). Blocked on confirming the auth header and token lifetime from the browser.
+4. Transfers made before a deadline are invisible to the public API: `sync --entry 6412208 --made OUT=IN ...` applies them (bank, selling prices, FT). The logged-in `my-team` endpoint was dropped: PingOne bearer token, short-lived, browser-only.
 
 ## Gotchas
 - xG team ratings in place of FDR were tried on 2026-11-27 (fit GW4-7, hold GW8-11): hold RMSE 2.545 vs FDR 2.542, reverted. Turning the fixture term off entirely costs only 0.004, so fixture reworks won't move the model; look at minutes or the per-90 baseline instead. The backtest window is still 4-10, and the element-summary cache now holds GW11.

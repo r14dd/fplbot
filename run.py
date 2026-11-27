@@ -258,6 +258,17 @@ def cmd_sync(args) -> None:
     # transfers already made for the coming deadline are not in the history yet
     pending = sum(t["event"] > gw for t in api.get(f"entry/{args.entry}/transfers/"))
     ft = max(free_transfers(history) - pending, 0)
+    # the public API hides moves made for the coming deadline; --made applies them
+    for move in args.made or []:
+        out_tok, _, in_tok = move.partition("=")
+        out_p, in_p = resolve(model, out_tok), resolve(model, in_tok)
+        if out_p not in squad or in_p in squad:
+            raise SystemExit(f"--made {move!r}: {out_p.name} must be in the squad and {in_p.name} not")
+        squad[squad.index(out_p)] = in_p
+        bank += sell.pop(str(out_p.id)) - in_p.price
+        sell[str(in_p.id)] = in_p.price
+        ft = max(ft - 1, 0)
+        print(f"  applied {out_p.name} -> {in_p.name}")
     save_squad(squad, bank, ft, sell, args.entry)
     gws = horizon_gws(model, args.horizon)
     model.project(gws)
@@ -374,6 +385,8 @@ def main() -> None:
 
     s = sub.add_parser("sync", parents=[common], help="pull your squad from the FPL site")
     s.add_argument("--entry", type=int, required=True)
+    s.add_argument("--made", nargs="+", metavar="OUT=IN",
+                   help="transfers already made for the coming deadline, e.g. Tarkowski='Van Hecke'")
     s.set_defaults(func=cmd_sync)
 
     s = sub.add_parser("compare", parents=[common],
