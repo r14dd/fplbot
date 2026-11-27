@@ -167,6 +167,8 @@ def show_squad(model: Model, squad: list[Player], gws: list[int], bank: float | 
 
 
 def cmd_squad(args) -> None:
+    if args.save and args.start:
+        raise SystemExit("--save with --start would replace your real squad with a future plan; drop one")
     model = load_model(args.refresh)
     gws = horizon_gws(model, args.horizon, args.start)
     model.project(gws)
@@ -176,7 +178,7 @@ def cmd_squad(args) -> None:
     squad = pick_squad(model, gws, budget=args.budget, exclude=excluded, locked=locked)
     show_squad(model, squad, gws)
     if args.save:
-        save_squad(squad, BUDGET - sum(p.price for p in squad), 1)
+        save_squad(squad, args.budget - sum(p.price for p in squad), 1)
 
 
 def cmd_week(args) -> None:
