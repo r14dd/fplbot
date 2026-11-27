@@ -40,6 +40,32 @@ HEAD = (
 )
 
 
+RUN_NOTE = ("_xP run discounts each later gameweek by 15% (GW1 x1, GW2 x0.85, "
+            "GW3 x0.72, ...); xP next is undiscounted._")
+
+# Backtest RMSE per player per gameweek, over all players: a rough guide, not
+# measured on the gap between two captain options.
+XP_NOISE = 2.6
+
+
+def captain_table(lu, nxt) -> list[str]:
+    """Top three captain options from the XI, with the gap to the best."""
+    top = sorted(lu.xi, key=lambda p: (-nxt(p), p is not lu.captain, p is not lu.vice))[:3]
+    best = nxt(top[0])
+    out = ["| Captain option | Club | xP | Gap to #1 | Own |",
+           "|----------------|------|----|-----------|-----|"]
+    for p in top:
+        tag = " **(C)**" if p is lu.captain else " (VC)" if p is lu.vice else ""
+        gap = "—" if p is top[0] else f"{nxt(p) - best:+.1f}"
+        out.append(f"| {p.name}{tag} | {p.team_short} | {nxt(p):.1f} | {gap} | "
+                   f"{p.selected_by:.1f}% |")
+    out.append("")
+    out.append(f"_The model is off by ~{XP_NOISE} xP per player per gameweek, so small "
+               "gaps are close to a coin flip. Ownership shows whether picking "
+               "against the field is a safe pick or a gamble._")
+    return out
+
+
 def fixture_ticker(model: Model, gws: list[int], limit: int = 10) -> str:
     rows = []
     for tid, t in model.teams.items():
@@ -122,6 +148,10 @@ def build(
                  f"{nxt(lu.captain):.1f} xP  ")
         L.append(f"**Vice:** {lu.vice.name} ({lu.vice.team_short})")
         L.append("")
+        L += captain_table(lu, nxt)
+        L.append("")
+        L.append(RUN_NOTE)
+        L.append("")
         L.append("**Bench** (order matters — autosubs only fire for a starter "
                  "who plays zero minutes):")
         for i, p in enumerate(lu.bench, 1):
@@ -164,6 +194,8 @@ def build(
             L.append("")
 
     L.append("## Best value by position")
+    L.append("")
+    L.append(RUN_NOTE)
     L.append("")
     for pos in POS_NAME:
         cands = [

@@ -116,13 +116,14 @@ def render(cards: list[dict], near: tuple[int, int], far: tuple[int, int]) -> st
     labels = [lbl for lbl, _ in ROWS]
     labels[labels.index("NEAR fixtures")] = f"GW{near[0]}-{near[1]} fixtures"
     labels[labels.index("FAR avg FDR")] = f"GW{far[0]}-{far[1]} avg FDR"
-    labels[labels.index("model xP near")] = f"model xP GW{near[0]}-{near[1]}"
-    labels[labels.index("model xP far")] = f"model xP GW{far[0]}-{far[1]}"
+    labels[labels.index("model xP near")] = f"model xP GW{near[0]}-{near[1]} undiscounted"
+    labels[labels.index("model xP far")] = f"model xP GW{far[0]}-{far[1]} undiscounted"
     lw = max(len(l) for l in labels)
     line = lambda l, r: f"  {l:<{lw}}  " + "  ".join(f"{v:<{w}}" for v, w in zip(r, widths))
     out = [line("", cols), line("", ["-" * w for w in widths])]
     out += [line(l, r) for l, r in zip(labels, cells)]
     out.append("")
     out.append("  FDR 1=easiest 5=hardest. DefCon = 10+ defensive actions (DEF) / 12+ (MID,FWD) = +2 pts.")
+    out.append("  Model xP GWa-b is a plain sum with no discount; the report's 'xP run' discounts each later gameweek by 15%, so it reads lower.")
     out.append("  Model xP is fixture-driven and shrinks everyone toward average; trust pts/GW more this early.")
     return "\n".join(out)
