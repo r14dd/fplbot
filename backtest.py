@@ -25,8 +25,8 @@ from fplbot import api
 from fplbot import model as M
 from fplbot.model import POS_NAME, Model
 
-FIRST, LAST = 4, 12
-FIT, HOLD = range(4, 9), range(9, 13)
+FIRST, LAST = 4, 13
+FIT, HOLD = range(4, 9), range(9, 14)
 ENTRY = 6412208
 BANDS = [(0, 5.0, "<5.0"), (5.0, 7.0, "5.0-6.9"), (7.0, 9.0, "7.0-8.9"), (9.0, 99, "9.0+")]
 
