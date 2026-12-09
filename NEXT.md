@@ -3,7 +3,7 @@
 State carried over from the old Mac on 2026-11-12.
 
 ## Next steps
-1. GW15: report run 2026-12-07 after GW14 finished (49 pts, total 775): 1 FT, £4.2m. Top move Hall → Gabriel +3.92 (next best +1.29); decide after team news, deadline Sat 12 Dec 13:30 UTC; if made, `sync --entry 6412208 --made Hall=Gabriel@ARS`. After GW15's last fixture, rerun `./weekly.sh` with `FPL_ENTRY=6412208` for GW16. Check the current GW is `finished` in bootstrap before trusting a run. Each week, bump `LAST` (now 14) in `backtest.py`, refetch the element-summary cache, rerun the backtest.
+1. GW15: Hall to Gabriel made 2026-12-09 and synced (0 FT, £1.1m ITB); deadline Sat 12 Dec 13:30 UTC, no other move worth a hit. After GW15's last fixture, rerun `./weekly.sh` with `FPL_ENTRY=6412208` for GW16. Check the current GW is `finished` in bootstrap before trusting a run. Each week, bump `LAST` (now 14) in `backtest.py`, refetch the element-summary cache, rerun the backtest.
 2. Chips: wildcard resets at GW20 (not 19). First-set Bench Boost and Free Hit are unused and expire after GW19. `run.py squad --start 20` plans the wildcard squad.
 3. Backtest GW4-14 (2026-12-07): RMSE 2.60, bias +0.11; captain 47 pts vs 46 always-top-scorer vs 71 your picks (mostly Haaland). By position (all players) DEF +0.22 vs MID +0.10; no lasting DEF skew.
 
