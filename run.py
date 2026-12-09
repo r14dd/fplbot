@@ -348,6 +348,54 @@ def cmd_freehit(args) -> None:
     print(f"  Kept from your squad: {len(keep)}/15. The squad reverts after GW{gw}.")
 
 
+def cmd_chips(args) -> None:
+    """Which gameweek to play Bench Boost and Free Hit, on the squad in my_squad.json."""
+    model = load_model(args.refresh)
+    gws = list(range(horizon_gws(model, 1)[0], args.until + 1))
+    if not gws:
+        raise SystemExit(f"no gameweeks left up to GW{args.until}")
+    model.project(gws)
+    squad, bank, ft, sell = load_squad(model)
+    entry = json.loads(SQUAD_FILE.read_text()).get("entry")
+    used = {c["name"] for c in api.entry_history(entry)["chips"] if c["event"] <= args.until} if entry else set()
+    budget = round(bank + sum(float(sell.get(str(p.id), p.price)) for p in squad), 1)
+
+    def total(xi, sc):  # XI points plus the captain's second share
+        pts = [sc(p) for p in xi]
+        return sum(pts) + max(pts)
+
+    rows = {}
+    for gw in gws:
+        sc = lambda p, g=gw: p.xpts_by_gw.get(g, 0.0)
+        lu = best_xi(squad, sc)
+        keep = {p.id for p in lu.xi}
+        cur = total(lu.xi, sc)
+        fh = total(best_xi(pick_squad(model, [gw], budget=budget), sc).xi, sc)
+        rows[gw] = (cur, sum(sc(p) for p in squad if p.id not in keep), fh - cur)
+    # The coming gameweek can also be fixed with the free transfer, so the chip
+    # only earns what it adds beyond the best one.
+    moves = suggest_transfers(model, squad, gws[:1], bank, ft, {int(k): float(v) for k, v in sell.items()}, top_n=1)
+    free = max((m["net"] for m in moves), default=0.0) if ft else 0.0
+    cur, bench, gain = rows[gws[0]]
+    rows[gws[0]] = (cur, bench, gain - max(free, 0.0))
+    special = model.blanks_and_doubles(gws)
+
+    print(f"  Chip plan GW{gws[0]}-GW{gws[-1]} on your saved squad (sync --made first if a transfer is pending)")
+    print(f"  {'GW':<4}{'XI+C xP':>8}{'bench xP':>10}{'FH gain':>9}  blank/double"
+          f"   (GW{gws[0]} FH gain is net of your best free transfer, {free:+.1f})")
+    for gw, (cur, bench, gain) in rows.items():
+        sp = special.get(gw)
+        note = f"blank {sp['blank']} double {sp['double']}" if sp else ""
+        print(f"  {gw:<4}{cur:>8.1f}{bench:>10.1f}{gain:>+9.1f}  {note}")
+
+    bb = None if "bboost" in used else max(rows, key=lambda g: rows[g][1])
+    fh = None if "freehit" in used else max((g for g in rows if g != bb), key=lambda g: rows[g][2], default=None)
+    print(f"  Bench Boost: " + (f"GW{bb} ({rows[bb][1]:.1f} bench xP)" if bb else "already used"))
+    print(f"  Free Hit:    " + (f"GW{fh} ({rows[fh][2]:+.1f} xP over your squad)" if fh else "already used")
+          + ("  (different week from Bench Boost)" if bb and fh else ""))
+    print("  Plans use today's fixtures and flags; rerun after each gameweek and when doubles are announced.")
+
+
 def cmd_refresh(args) -> None:
     api.bootstrap(force=True)
     api.fixtures(force=True)
@@ -409,6 +457,10 @@ def main() -> None:
                        help="best one-week squad for a Free Hit, on your selling value")
     s.add_argument("--gw", type=int, help="gameweek to play it in (default: next)")
     s.set_defaults(func=cmd_freehit)
+
+    s = sub.add_parser("chips", parents=[common], help="when to play Bench Boost and Free Hit")
+    s.add_argument("--until", type=int, default=19, help="last GW before the chips expire (default 19)")
+    s.set_defaults(func=cmd_chips)
 
     s = sub.add_parser("refresh", parents=[common], help="force re-download of all data")
     s.set_defaults(func=cmd_refresh)
