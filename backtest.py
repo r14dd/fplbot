@@ -174,6 +174,26 @@ def report(bs, fx, hist):
     return L + captains(bs, fx, hist)
 
 
+def track_record(last: int) -> list[str]:
+    """Report section: how the model has done on the finished gameweeks so far.
+    Empty if the element-summary cache is incomplete (a refetch is 700 requests)."""
+    global LAST
+    bs, fx = api.bootstrap(), api.fixtures()
+    if not all(api._cache_path(f"element-summary/{e['id']}").exists() for e in bs["elements"]):
+        return []
+    LAST = last
+    hist = {e["id"]: _history(e["id"]) for e in bs["elements"]}
+    rows = [r for g in range(FIRST, LAST + 1) for r in rows_for(bs, fx, hist, g)]
+    L = [f"## Model track record, GW{FIRST}-GW{LAST}", ""]
+    L += table("Prediction error (bias = predicted - actual)", [("all players", rows),
+          ("played in GW", [r for r in rows if r["played"]])])[2:]
+    cap = captains(bs, fx, hist)[-3]
+    L += ["Captain points over the window, once not doubled: " + " / ".join(
+          f"{n} {c.strip('* ')}" for n, c in zip(("model pick", "top scorer", "your pick"),
+          [c for c in cap.split("|") if c.strip().strip("*").isdigit()])), ""]
+    return L
+
+
 def tune(bs, fx, hist, specs):
     grid = {}
     for s in specs:

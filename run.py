@@ -6,6 +6,7 @@
     python3 run.py transfers          just the transfer table
     python3 run.py sync --entry 1234  pull your real squad from the FPL site
     python3 run.py freehit --gw 12    one-week Free Hit squad on your selling value
+    python3 run.py chips              when to play Bench Boost and Free Hit
     python3 run.py refresh            force re-download of all data
 """
 
@@ -190,6 +191,10 @@ def cmd_week(args) -> None:
         squad, bank, ft, sell = load_squad(model)
         sell = {int(k): float(v) for k, v in (sell or {}).items()}
     md = build_report(model, gws, squad, bank or 0.0, 1 if ft is None else ft, sell, args.tc)
+    if model.finished_gws >= 5:
+        import backtest
+        body, sep, foot = md.rpartition("\n---\n")
+        md = body + "\n" + "\n".join(backtest.track_record(model.finished_gws)) + sep + foot
     if args.stdout:
         print(md)
         return
