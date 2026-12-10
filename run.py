@@ -394,6 +394,7 @@ def cmd_chips(args) -> None:
         print(f"  {gw:<4}{cur:>8.1f}{bench:>10.1f}{gain:>+9.1f}  {note}")
 
     bb = None if "bboost" in used else max(rows, key=lambda g: rows[g][1])
+    print("  Bench Boost: " + (f"GW{bb} ({rows[bb][1]:.1f} bench xP)" if bb else "already used"))
     # A Free Hit is held for a blank or double; without one it waits for the last week.
     held = args.until if args.until != bb else args.until - 1
     spots = [g for g in rows if g != bb and g in special]
