@@ -394,10 +394,16 @@ def cmd_chips(args) -> None:
         print(f"  {gw:<4}{cur:>8.1f}{bench:>10.1f}{gain:>+9.1f}  {note}")
 
     bb = None if "bboost" in used else max(rows, key=lambda g: rows[g][1])
-    fh = None if "freehit" in used else max((g for g in rows if g != bb), key=lambda g: rows[g][2], default=None)
-    print(f"  Bench Boost: " + (f"GW{bb} ({rows[bb][1]:.1f} bench xP)" if bb else "already used"))
-    print(f"  Free Hit:    " + (f"GW{fh} ({rows[fh][2]:+.1f} xP over your squad)" if fh else "already used")
-          + ("  (different week from Bench Boost)" if bb and fh else ""))
+    # A Free Hit is held for a blank or double; without one it waits for the last week.
+    held = args.until if args.until != bb else args.until - 1
+    spots = [g for g in rows if g != bb and g in special]
+    if "freehit" in used:
+        print("  Free Hit:    already used")
+    elif spots:
+        fh = max(spots, key=lambda g: rows[g][2])
+        print(f"  Free Hit:    GW{fh} ({rows[fh][2]:+.1f} xP over your squad, blank/double week)")
+    else:
+        print(f"  Free Hit:    hold for a blank or double; if none appears, play it in GW{held}")
     print("  Plans use today's fixtures and flags; rerun after each gameweek and when doubles are announced.")
 
 
