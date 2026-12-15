@@ -6,6 +6,12 @@ cd "$(dirname "$0")"
 echo "==> refreshing data"
 python3 run.py refresh
 
+# Bootstrap (prices, ownership, injury flags) is overwritten on every refresh
+# and can't be refetched later, so keep a dated copy.
+snap="data/snapshots/$(date +%F)"
+mkdir -p "$snap"
+cp data/bootstrap-static.json data/fixtures.json "$snap/"
+
 if [[ -n "${FPL_ENTRY:-}" ]]; then
   echo "==> syncing squad for entry ${FPL_ENTRY}"
   python3 run.py sync --entry "${FPL_ENTRY}" || echo "  ! sync failed, using saved squad"
